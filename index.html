@@ -141,6 +141,8 @@ button { cursor: pointer; }
   position: absolute; inset: -7%; background: #3b5442 var(--bgpos, center)/cover no-repeat;
   transition: filter 1s ease;
 }
+#sceneLive { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; object-position: var(--bgpos, center); }
+#sceneLive[hidden] { display: none; }
 .mist {
   position: absolute; inset: 0 -40%; pointer-events: none; opacity: .5;
   background:
@@ -180,6 +182,14 @@ button { cursor: pointer; }
 .cheer .live { animation: cheer .55s ease-in-out 4; animation-delay: var(--c); }
 @keyframes cheer { 0%, 100% { transform: scale(1.03, .96); } 45% { transform: translateY(-9%) scale(.98, 1.03); } }
 .standee img { width: 100%; height: 100%; display: block; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0 1px rgba(10,8,6,.8)); user-select: none; -webkit-user-drag: none; }
+
+/* Destellos de las lupas y luz de la linterna: viajan con la respiración del personaje */
+.glint { position: absolute; left: var(--gx); top: var(--gy); width: var(--gs); aspect-ratio: 1; margin: calc(var(--gs) / -2) 0 0 calc(var(--gs) / -2); fill: #fff; overflow: visible; pointer-events: none; opacity: 0; animation: glint 4.6s ease-in-out infinite; animation-delay: var(--gd); }
+@keyframes glint { 0%, 62%, 100% { opacity: 0; transform: scale(.2) rotate(-18deg); } 74% { opacity: 1; transform: scale(1) rotate(0); } 80% { opacity: .75; transform: scale(.78); } 86% { opacity: 1; transform: scale(.95) rotate(6deg); } }
+.beam, .halo { position: absolute; pointer-events: none; }
+.halo { left: 5%; top: 71.6%; width: 58%; aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(255,246,176,.95) 0 9%, rgba(255,232,130,.5) 22%, rgba(255,222,110,.18) 52%, transparent); animation: lamp 3.4s ease-in-out infinite; }
+.beam { right: 95%; top: 71.6%; width: 78%; height: 34%; transform: translateY(-50%) rotate(-7deg); transform-origin: 100% 50%; clip-path: polygon(100% 40%, 100% 60%, 0 100%, 0 0); background: linear-gradient(270deg, rgba(255,238,150,.5), rgba(255,232,140,.2) 45%, transparent 96%); animation: lamp 3.4s ease-in-out infinite; }
+@keyframes lamp { 0%, 100% { opacity: .72; } 45% { opacity: 1; } 52% { opacity: .84; } 58% { opacity: 1; } }
 
 /* Cine: franjas y rótulo de apertura */
 .bars::before, .bars::after {
@@ -266,6 +276,8 @@ button { cursor: pointer; }
 #diagramContainer { outline: 4px solid var(--ink); margin: 4px; background: #42554a; }
 /* Esquema sobre la foto: cada capa .k aparece y su contorno .draw se traza */
 .sketch { display: block; width: 100%; height: auto; }
+.plan { position: relative; }
+.plan canvas, .plan .over { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sketch text { font: 700 var(--fs) var(--body); fill: #fff; stroke: var(--ink); stroke-width: calc(var(--fs) * .26); paint-order: stroke; stroke-linejoin: round; }
 .sketch .k { opacity: 0; transition: opacity .5s; } .sketch .k.on { opacity: 1; }
 .sketch .draw { fill: none; stroke-linejoin: round; stroke-dasharray: 1.02; stroke-dashoffset: 1.02; transition: stroke-dashoffset 1.5s ease-in-out; }
@@ -405,7 +417,7 @@ button { cursor: pointer; }
   <!-- Vista 2: escena -->
   <section id="caseView" class="view off" aria-label="Escena del expediente">
     <div class="handheld">
-      <div id="bgLayer" class="layer"><div id="sceneBackdrop"></div><div class="mist"></div></div>
+      <div id="bgLayer" class="layer"><div id="sceneBackdrop"><canvas id="sceneLive" width="1536" height="864" aria-hidden="true" hidden></canvas></div><div class="mist"></div></div>
       <div id="board" class="board" aria-hidden="true"></div>
       <div id="castLayer" class="layer cast-out"></div>
     </div>
@@ -890,10 +902,19 @@ const spot = (c, id) => {
 /* =====================================================================
    G. ESCENAS
    ===================================================================== */
+// Estrellita de brillo pixelada: [x %, y %, tamaño %, desfase s] sobre cada lupa
+const GLINTS = {
+  LAPA: [[88.4, 28.6, 13, 0], [94.6, 36, 8, -2.6], [97, 25.4, 6, -1.2]],
+  GUATUSA: [[89.5, 45.4, 17, -1.9], [95.5, 51, 10, -3.9]]
+};
+function sparkle(id) {
+  if (id === 'DANTA') return '<i class="beam"></i><i class="halo"></i>';
+  return GLINTS[id].map(([x, y, s, d]) => `<svg class="glint" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true" style="--gx:${x}%;--gy:${y}%;--gs:${s}%;--gd:${d}s"><path fill="#bdf3ff" d="M5 0h1v11h-1zM0 5h11v1h-11zM4 3h3v5h-3zM3 4h5v3h-5z"/><path d="M5 2h1v7h-1zM2 5h7v1h-7zM4 4h3v3h-3z"/></svg>`).join('');
+}
 function buildCast() {
   $('castLayer').innerHTML = Object.entries(CAST).map(([id, p], i) => `
     <div class="standee listening" id="cast-${id}" style="--w:${p.w};--h:${p.h};--from:${p.from};--d:${-i * 1.3}s;--c:${i * .12}s">
-      <div class="enter" style="transition-delay:${i * .12}s"><div class="shadow"></div><div class="pose"><div class="live"><img data-char="${p.asset}" alt="${p.name}" draggable="false"></div></div></div>
+      <div class="enter" style="transition-delay:${i * .12}s"><div class="shadow"></div><div class="pose"><div class="live"><img data-char="${p.asset}" alt="${p.name}" draggable="false">${sparkle(id)}</div></div></div>
     </div>`).join('');
 }
 function paintBackdrop() {
@@ -904,7 +925,7 @@ function paintBackdrop() {
 function placeCast() {
   const c = CASES[state.caseId]; if (!c) return;
   for (const id in CAST) $('cast-' + id).style.setProperty('--x', spot(c, id) + '%');
-  paintBackdrop(); aimTail();
+  paintBackdrop(); aimTail(); Alive.scene(state.caseId);
 }
 function aimTail() {
   const c = CASES[state.caseId], box = document.querySelector('.dialogue');
@@ -922,6 +943,7 @@ function show(view) {
   Narrator.stop();
   if (view !== 'case') Typer.cancel();
   if (view !== 'win') Feathers.stop();
+  if (view === 'case') Alive.run();
 }
 function setPhase(phase) {
   state.phase = phase;
@@ -1011,6 +1033,294 @@ function closeBook() {
 }
 
 /* =====================================================================
+   G2. FONDOS VIVOS
+   La tarjeta gráfica dibuja la imagen original a tamaño completo y solo
+   desplaza lo que tiene vida: nubes, neblina, hojas, personas y humo.
+   Sin WebGL (o con "reducir movimiento") queda la imagen fija de siempre.
+   ===================================================================== */
+const LIVING = {
+  1: {
+    img: 'bgCase1', drift: 5, sway: 2.2,
+    // Silueta de las montañas: el cielo está por encima
+    ridge: [0, 124, 60, 112, 110, 108, 180, 132, 240, 130, 290, 114, 345, 106, 400, 122, 470, 160, 560, 190, 600, 196, 680, 190, 760, 198, 830, 220, 880, 238, 950, 226, 1010, 217, 1070, 227, 1130, 206, 1190, 196, 1260, 205, 1330, 190, 1440, 158, 1536, 170],
+    haze: [96, 300],
+    // [x, y, radio x, radio y, fuerza]
+    leaves: [[40, 292, 95, 55, 1], [330, 268, 170, 42, .5], [905, 305, 95, 52, 1], [1105, 345, 60, 34, .8], [1350, 368, 50, 26, .7], [1105, 552, 75, 42, .7], [1230, 560, 40, 40, .5], [815, 704, 42, 16, .9], [958, 716, 44, 18, .9], [1120, 732, 60, 20, .9], [1320, 748, 80, 24, .9], [1490, 752, 80, 40, 1], [700, 645, 90, 24, .5]],
+    // [x, y de los pies, medio ancho, alto]
+    people: [[214, 624, 24, 134], [257, 668, 25, 165], [474, 598, 26, 103], [330, 526, 17, 72], [577, 516, 14, 66], [1077, 515, 13, 46], [76, 498, 15, 40]],
+    smoke: [1207, 494]
+  },
+  2: {
+    img: 'bgCase2', drift: 6, sway: 4.2,
+    ridge: [0, 215, 200, 240, 300, 250, 370, 268, 430, 278, 500, 266, 575, 252, 640, 274, 700, 292, 780, 276, 850, 297, 950, 310, 1060, 314, 1200, 304, 1290, 318, 1340, 308, 1420, 306, 1536, 260],
+    haze: [236, 425], band: [372, 936],
+    leaves: [[110, 190, 250, 250, 1], [500, 95, 240, 140, 1], [1100, 190, 190, 230, 1], [985, 385, 60, 115, .8], [1480, 270, 170, 260, 1], [553, 482, 40, 34, 1], [1468, 590, 80, 60, 1], [400, 540, 130, 120, .7], [850, 655, 120, 80, .7], [1310, 460, 90, 130, .5], [60, 640, 120, 90, .7], [470, 660, 80, 60, .7], [250, 780, 330, 80, .75], [760, 790, 380, 70, .6], [1300, 760, 330, 110, .8]],
+    people: [], smoke: null
+  }
+};
+const FRAGMENT = `
+precision highp float;
+varying vec2 v;
+uniform sampler2D img, sky, mask;
+uniform float t, drift, sway, count;
+uniform vec4 who[7];
+uniform vec3 smoke;
+const vec2 S = vec2(1536., 864.);
+float rnd(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f);
+  return mix(mix(rnd(i), rnd(i + vec2(1, 0)), f.x), mix(rnd(i + vec2(0, 1)), rnd(i + 1.), f.x), f.y); }
+void main() {
+  vec2 p = v * S;
+  vec4 m = texture2D(mask, v);
+  // Viento: vaivén lento de la rama + temblor de la hoja, en ráfagas
+  float gust = .65 + .35 * sin(t * .43 + p.x * .003);
+  vec2 d = m.g * sway * gust * vec2(sin(t * 1.15 + p.x * .008 + p.y * .012), .45 * sin(t * .9 + p.x * .011));
+  d += m.a * sway * gust * .42 * vec2(sin(t * 2.7 + p.x * .06 + p.y * .045), cos(t * 2.3 + p.x * .05 - p.y * .06));
+  // Respiración: los pies quedan quietos y el pecho sube
+  for (int i = 0; i < 7; i++) {
+    if (float(i) >= count) break;
+    vec4 w = who[i];
+    float k = (w.y - p.y) / w.w, a = abs(p.x - w.x) / w.z;
+    if (k < 0. || k > 1.4 || a > 1.9) continue;
+    float f = smoothstep(1.9, 1., a) * smoothstep(1.4, 1.06, k), n = float(i) * 1.7;
+    d.y += f * min(k, 1.) * (.5 + .5 * sin(t * 1.65 + n)) * (w.w * .021 + .5);
+    d.x += f * k * k * sin(t * .62 + n) * (w.w * .009 + .3);
+  }
+  vec2 q = (p + d) / S;
+  vec3 c = texture2D(img, q).rgb;
+  float s = texture2D(mask, q).r;
+  // Nubes: el cielo limpio se desliza detrás de cables, hojas y montañas
+  vec2 g = vec2(p.x + t * drift, p.y + sin(t * .11) * 3.) / S;
+  g.x = 1. - abs(mod(g.x, 2.) - 1.);
+  c = mix(c, texture2D(sky, g).rgb, s);
+  // Neblina en píxeles gruesos con tramado, como el dibujo original
+  vec2 b = floor(p / 3.);
+  float dither = (mod(b.x + 2. * mod(b.y, 2.), 4.) - 1.5) / 60.;
+  if (m.b > .01) {
+    vec2 u = b * vec2(.017, .045) - vec2(t * .035, 0.);
+    float h = noise(u) * .6 + noise(u * 2.3 + 7. - vec2(t * .02, 0.)) * .4;
+    h = floor((smoothstep(.5, .86, h) + dither * 2.) * 9.) / 9.;
+    c = mix(c, vec3(.74, .81, .82), clamp(h, 0., 1.) * m.b * .55);
+  }
+  // Humo del tráiler: sale por atrás y pasa detrás de los postes
+  if (smoke.z > .5 && p.x > smoke.x - 210. && p.x < smoke.x + 14. && p.y > smoke.y - 190. && p.y < smoke.y + 24.) {
+    float pole = step(1161. + (550. - p.y) * .055, p.x) * step(p.x, 1190. + (550. - p.y) * .05), body = step(1211., p.x) * step(p.y, 476.), a = 0., lit = 0.;
+    vec2 z = b * 3. + 1.5;
+    for (int i = 0; i < 12; i++) {
+      float n = float(i), life = fract(t * .13 + n / 12.), cyc = floor(t * .13 + n / 12.);
+      vec2 o = smoke.xy + vec2(-life * 128. + sin(t * .9 + n * 2.1) * 6. * life, -life * 34. - life * life * 86.);
+      float r = 7. + life * 30. + 4. * rnd(vec2(n, cyc)), e = 1. - length((z - o) * vec2(1., 1.12)) / r;
+      float x = .95 * smoothstep(0., .55, e + (noise(z * .09 + n * 9.) - .5) * .3) * pow(1. - life, .62) * smoothstep(0., .06, life);
+      a = a + x * (1. - a); lit = max(lit, e * x);
+    }
+    a = floor((a + dither) * 8. + .5) / 8.;
+    c = mix(c, mix(vec3(.56, .58, .6), vec3(.9, .92, .92), clamp(lit * 1.7, 0., 1.)), clamp(a, 0., 1.) * .94 * (1. - pole) * (1. - body));
+  }
+  gl_FragColor = vec4(c, 1.);
+}`;
+const Alive = {
+  W: 1536, H: 864, gl: undefined, ready: {}, id: 0, raf: 0, last: 0, t: 0, cars: null,
+
+  canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; },
+
+  // Separa el cielo, las hojas y la neblina a partir de los colores de la imagen
+  async prepare(id) {
+    if (this.ready[id]) return this.ready[id];
+    const { W, H } = this, o = LIVING[id], im = await Assets.load(Assets.url[o.img]);
+    const cv = this.canvas(W, H), g = cv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(im, 0, 0, W, H);
+    const px = g.getImageData(0, 0, W, H), d = px.data, mask = new Uint8Array(W * H * 4);
+    // Brillo promedio de alrededor: delata los cables finos aunque sean claros
+    let tiny = cv; for (let k = 2; k <= 16; k *= 2) { const c = this.canvas(W / k, H / k); c.getContext('2d').drawImage(tiny, 0, 0, W / k, H / k); tiny = c; }
+    const mc = this.canvas(W, H), mg = mc.getContext('2d', { willReadFrequently: true }); mg.drawImage(tiny, 0, 0, W, H);
+    const mean = mg.getImageData(0, 0, W, H).data;
+    const ridge = new Float32Array(W);
+    for (let k = 0; k + 3 < o.ridge.length; k += 2) {
+      const [x0, y0, x1, y1] = o.ridge.slice(k, k + 4);
+      for (let x = x0; x <= x1 && x < W; x++) ridge[x] = y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+    }
+    const sm = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+    const sw = this.canvas(W / 4, H / 4), sg = sw.getContext('2d', { willReadFrequently: true });
+    sg.scale(.25, .25);
+    for (const [x, y, rx, ry, f] of o.leaves) {
+      sg.save(); sg.translate(x, y); sg.scale(rx, ry);
+      const rg = sg.createRadialGradient(0, 0, 0, 0, 0, 1.25);
+      rg.addColorStop(0, `rgba(255,255,255,${f})`); rg.addColorStop(.5, `rgba(255,255,255,${f * .85})`); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      sg.fillStyle = rg; sg.fillRect(-1.25, -1.25, 2.5, 2.5); sg.restore();
+    }
+    const sway = this.canvas(W, H), wg = sway.getContext('2d', { willReadFrequently: true });
+    wg.drawImage(sw, 0, 0, W, H);
+    const wd = wg.getImageData(0, 0, W, H).data, [h0, h1] = o.haze, clean = g.createImageData(W, H);
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
+      const r = d[i], gr = d[i + 1], b = d[i + 2], lum = .3 * r + .59 * gr + .11 * b, up = ridge[x] - y;
+      const cool = sm(-14, 2, b - gr + 6);
+      const s = up > 0 ? sm(SKY.lo, SKY.hi, lum + Math.min(0, up - 26) * SKY.near) * cool * sm(0, 5, up) * (1 - sm(7, 19, .3 * mean[i] + .59 * mean[i + 1] + .11 * mean[i + 2] - lum)) : 0;
+      mask[i] = s * 255;
+      mask[i + 1] = wd[i + 3];
+      const near = id === 2 ? sm(.66, .8, b / (gr + 1)) : sm(40, 58, lum) * (r > gr + 20 ? 0 : 1);
+      mask[i + 2] = y > h0 && y < h1 ? 255 * (1 - s) * near * sm(h0, h0 + 50, y) * sm(h1, h1 - 60, y) : 0;
+      mask[i + 3] = wd[i + 3] * sm(4, 26, gr - Math.max(b, r * .9));
+    }
+    // Solo sirve el cielo alejado de cables, ramas y montañas: así ninguna sombra viaja con las nubes
+    const R = 6, row = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0, bad = R + 1; x < W + R; x++) {
+      bad = x < W && mask[(y * W + x) * 4] < 246 ? 0 : bad + 1;
+      if (x >= R && bad > 2 * R) row[y * W + x - R] = 1;
+      else if (x >= R && x < 2 * R && bad > x) row[y * W + x - R] = 1;
+    }
+    for (let x = 0; x < W; x++) for (let y = 0, bad = 2 * R + 1; y < H; y++) {
+      bad = row[y * W + x] ? bad + 1 : 0;
+      const yy = y - R; if (yy < 0 || bad <= 2 * R) continue;
+      const i = (yy * W + x) * 4; clean.data[i] = d[i]; clean.data[i + 1] = d[i + 1]; clean.data[i + 2] = d[i + 2]; clean.data[i + 3] = 255;
+    }
+    // Rellena los huecos del cielo (cables, ramas) con el color de alrededor
+    g.clearRect(0, 0, W, H); g.putImageData(clean, 0, 0);
+    let lv = { w: W, h: H, v: Float32Array.from(clean.data, v => v / 255) }; const levels = [];
+    while (lv.w > 2 && lv.h > 1) { // promedia hacia abajo solo el cielo conocido…
+      const w = Math.ceil(lv.w / 2), h = Math.ceil(lv.h / 2), v = new Float32Array(w * h * 4);
+      for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) {
+        const i = (y * lv.w + x) * 4, a = lv.v[i + 3]; if (!a) continue;
+        const k = ((y >> 1) * w + (x >> 1)) * 4;
+        v[k] += lv.v[i] * a; v[k + 1] += lv.v[i + 1] * a; v[k + 2] += lv.v[i + 2] * a; v[k + 3] += a;
+      }
+      for (let k = 0; k < v.length; k += 4) if (v[k + 3]) { v[k] /= v[k + 3]; v[k + 1] /= v[k + 3]; v[k + 2] /= v[k + 3]; v[k + 3] = 1; }
+      levels.push(lv = { w, h, v });
+    }
+    for (let n = levels.length - 2; n >= 1; n--) { // …y rellena hacia arriba los huecos, suavizado
+      const a = levels[n], b = levels[n + 1];
+      for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
+        const i = (y * a.w + x) * 4; if (a.v[i + 3]) continue;
+        const fx = Math.max(0, Math.min(b.w - 1, x / 2 - .25)), fy = Math.max(0, Math.min(b.h - 1, y / 2 - .25)), x0 = fx | 0, y0 = fy | 0, x1 = Math.min(b.w - 1, x0 + 1), y1 = Math.min(b.h - 1, y0 + 1), u = fx - x0, w = fy - y0;
+        for (let k = 0; k < 3; k++) a.v[i + k] = (b.v[(y0 * b.w + x0) * 4 + k] * (1 - u) + b.v[(y0 * b.w + x1) * 4 + k] * u) * (1 - w) + (b.v[(y1 * b.w + x0) * 4 + k] * (1 - u) + b.v[(y1 * b.w + x1) * 4 + k] * u) * w;
+        a.v[i + 3] = 1;
+      }
+    }
+    const f = levels[1], fill = this.canvas(f.w, f.h), fg = fill.getContext('2d'), fd = fg.createImageData(f.w, f.h);
+    for (let k = 0; k < f.v.length; k++) fd.data[k] = f.v[k] * 255 + .5;
+    fg.putImageData(fd, 0, 0);
+    if (o.band) { // las nubes que tapaban los árboles se completan con textura del tramo despejado
+      const known = this.canvas(W, H), kg = known.getContext('2d'), tile = this.canvas(W, H), tg = tile.getContext('2d');
+      kg.drawImage(cv, 0, 0); tg.drawImage(fill, 0, 0, W, H); tg.drawImage(cv, 0, 0);
+      let soft = cv; for (let k = 2; k <= 16; k *= 2) { const c = this.canvas(W / k, H / k); c.getContext('2d').drawImage(soft, 0, 0, W / k, H / k); soft = c; }
+      kg.globalCompositeOperation = 'destination-in'; for (let k = 0; k < 3; k++) kg.drawImage(soft, 0, 0, W, H);
+      const [a, b] = o.band, w = b - a;
+      for (let n = -1; a + n * w < W; n++) {
+        g.save(); g.translate(a + n * w, 0); if (n % 2) { g.translate(w, 0); g.scale(-1, 1); }
+        g.drawImage(tile, a, 0, w, H, 0, 0, w, H); g.restore();
+      }
+      g.drawImage(known, 0, 0);
+    }
+    g.globalCompositeOperation = 'destination-over'; g.drawImage(fill, 0, 0, W, H);
+    return this.ready[id] = { im, sky: cv, mask };
+  },
+  start() {
+    if (this.gl !== undefined) return this.gl;
+    const cv = $('sceneLive'), gl = cv.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: false });
+    if (!gl) return this.gl = null;
+    const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, make(gl.VERTEX_SHADER, 'attribute vec2 a; varying vec2 v; void main() { v = vec2(a.x, 1. - a.y); gl_Position = vec4(a * 2. - 1., 0., 1.); }'));
+    gl.attachShader(pr, make(gl.FRAGMENT_SHADER, FRAGMENT));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a');
+    gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0);
+    this.u = name => gl.getUniformLocation(pr, name);
+    this.time = this.u('t');
+    cv.addEventListener('webglcontextlost', () => { cv.hidden = true; this.gl = null; });
+    return this.gl = gl;
+  },
+  async scene(id) {
+    if (calm.matches || this.id === id) return;
+    this.id = id; $('sceneLive').hidden = true;
+    try {
+      const { im, sky, mask } = await this.prepare(id);
+      if (this.id !== id) return;
+      const gl = this.start(); if (!gl) return;
+      const o = LIVING[id];
+      [['img', im], ['sky', sky], ['mask', mask]].forEach(([name, src], i) => {
+        gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        if (name === 'mask') gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, this.W, this.H, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
+        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        gl.uniform1i(this.u(name), i);
+      });
+      gl.uniform1f(this.u('drift'), o.drift); gl.uniform1f(this.u('sway'), o.sway); gl.uniform1f(this.u('count'), o.people.length);
+      if (o.people.length) gl.uniform4fv(this.u('who'), o.people.flat());
+      gl.uniform3f(this.u('smoke'), ...(o.smoke ? [...o.smoke, 1] : [0, 0, 0]));
+      this.draw(); $('sceneLive').hidden = false; this.run();
+    } catch (e) { this.id = 0; this.gl = this.gl || null; } // sin WebGL queda la imagen fija
+  },
+  draw() { const gl = this.gl; gl.uniform1f(this.time, this.t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); },
+
+  /* Mapa 2D del caso 1: los autos avanzan despacio y el tráiler echa humo */
+  async loadCars() {
+    if (this.cars) return this.cars;
+    const im = await Assets.load(Assets.url.bgPlan);
+    const cut = (x, y, w, h) => { // recorta el auto: borra la calle desde el borde hacia adentro
+      const c = this.canvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, w, h);
+      const p = g.getImageData(0, 0, w, h), d = p.data, seen = new Uint8Array(w * h), todo = [];
+      for (let i = 0; i < w; i++) todo.push(i); for (let j = 0; j < h; j++) todo.push(j * w, j * w + w - 1);
+      if (y + h < 756) for (let i = 0; i < w; i++) todo.push((h - 1) * w + i);
+      while (todo.length) {
+        const i = todo.pop(); if (i < 0 || i >= w * h || seen[i]) continue; seen[i] = 1;
+        const r = d[i * 4], gr = d[i * 4 + 1], b = d[i * 4 + 2], road = Math.max(r, gr, b) - Math.min(r, gr, b) < 26 && gr > 56 && gr < 122, dash = r > 105 && r - b > 24 && gr > 84 && r - gr < 70;
+        if (!road && !dash) continue;
+        d[i * 4 + 3] = 0; const x0 = i % w;
+        if (x0) todo.push(i - 1); if (x0 < w - 1) todo.push(i + 1); todo.push(i - w, i + w);
+      }
+      g.putImageData(p, 0, 0); return c;
+    };
+    // Calle limpia: se copia el mismo tramo unos metros más allá (las líneas se repiten cada 125)
+    const road = this.canvas(1344, 756), g = road.getContext('2d');
+    for (const [x, y, w, h, dx] of [[128, 651, 126, 56, 250], [858, 651, 118, 56, -250], [234, 709, 130, 47, 375]]) g.drawImage(im, x + dx, y, w, h, x, y, w, h);
+    return this.cars = { road, list: [[cut(131, 651, 122, 55), 131, 651, -19], [cut(861, 652, 114, 54), 861, 652, -19], [cut(236, 711, 124, 45), 236, 711, 25]] };
+  },
+  traffic(cv) {
+    const g = cv.getContext('2d'), t = this.t, span = 1344 + 300;
+    g.clearRect(0, 640, 1344, 116); g.clearRect(1040, 60, 170, 160);
+    g.drawImage(this.cars.road, 0, 0);
+    for (const [im, x, y, v] of this.cars.list) {
+      const at = ((x + 150 + v * t) % span + span) % span - 150, up = Math.sin(t * 5 + x) > .75 ? -1 : 0;
+      g.fillStyle = 'rgba(14,16,20,.34)'; if (y < 700) g.fillRect(Math.round(at) + 6, y + im.height - 8, im.width - 12, 8);
+      g.drawImage(im, at, y + up);
+    }
+    for (let i = 0; i < 8; i++) { // bocanadas de cuadritos
+      const n = t * .2 + i / 8, life = n % 1, r = 5 + life * 15, a = (1 - life) * Math.min(1, life * 10) * .62;
+      const x = 1112 - life * 26 + Math.sin(n * 5 + i) * 5 * life, y = 207 - life * 92;
+      for (let yy = -r; yy < r; yy += 4) for (let xx = -r; xx < r; xx += 4) {
+        const q = 1 - Math.hypot(xx, yy) / r; if (q <= 0) continue;
+        g.fillStyle = `rgba(${q > .45 ? '224,228,228' : '158,164,168'},${Math.min(1, a * (.45 + q)).toFixed(2)})`;
+        g.fillRect(Math.round((x + xx) / 4) * 4, Math.round((y + yy) / 4) * 4, 4, 4);
+      }
+    }
+  },
+  run() {
+    if (this.raf) return;
+    const step = now => {
+      if (state.view !== 'case' || document.hidden) { this.raf = 0; return; }
+      this.raf = requestAnimationFrame(step);
+      if (now - this.last < 30) return; // unos 30 cuadros por segundo: fluido y liviano
+      this.t += Math.min(.1, (now - this.last) / 1000); this.last = now;
+      if (this.gl && !$('sceneLive').hidden) this.draw();
+      if (this.cars && state.caseId === 1) {
+        const solving = state.phase === 'solve', cv = (solving ? $('diagramContainer') : $('board')).querySelector('.traffic');
+        if (cv && (solving || $('caseView').classList.contains('boarding'))) this.traffic(cv);
+      }
+    };
+    this.raf = requestAnimationFrame(step);
+  },
+  warm() { // deja todo calculado mientras se lee el menú
+    if (calm.matches) return;
+    const idle = window.requestIdleCallback || (f => setTimeout(f, 300));
+    idle(() => this.loadCars().catch(() => {}));
+    for (const id of [1, 2]) idle(() => this.prepare(id).catch(() => {}));
+  }
+};
+const SKY = { lo: 96, hi: 124, near: 1 };
+
+/* =====================================================================
    H. ESQUEMA INTERACTIVO
    ===================================================================== */
 /* Las figuras están a escala entre sí:
@@ -1048,8 +1358,9 @@ function sketch(id) {
       <text x="522" y="262" text-anchor="middle">Ya revisado</text><text x="540" y="500">100 m</text>
     </g>
     <g class="k" data-k="zone"><text x="1030" y="385" text-anchor="middle">Falta por buscar</text></g>`;
-  return `<svg class="sketch" viewBox="0 0 ${w} ${h}" style="--fs:${fs}px" role="img" aria-label="${c.caption}">
-    <image data-photo="${c.photo}" href="${src}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>${layers}</svg>`;
+  return `<div class="plan" role="img" aria-label="${c.caption}"><svg class="sketch" viewBox="0 0 ${w} ${h}">
+    <image data-photo="${c.photo}" href="${src}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></svg>
+    ${id === 1 ? `<canvas class="traffic" width="${w}" height="${h}"></canvas>` : ''}<svg class="sketch over" viewBox="0 0 ${w} ${h}" style="--fs:${fs}px">${layers}</svg></div>`;
 }
 function reveal(root, layers) {
   const on = layers.split(' ');
@@ -1281,7 +1592,7 @@ function bind() {
   });
   addEventListener('pagehide', () => Narrator.stop());
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { Typer.finish(); Sound.ctx?.suspend().catch(() => {}); } else if (Sound.ctx) Sound.wake();
+    if (document.hidden) { Typer.finish(); Sound.ctx?.suspend().catch(() => {}); } else { if (Sound.ctx) Sound.wake(); Alive.run(); }
   });
 }
 function loadFonts() { // sin internet se usan las fuentes del sistema, sin errores
@@ -1295,7 +1606,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadFonts(); buildCast(); Calc.build(); Calc.drag(); bind(); updateProgress(); show('map');
   $('btnNarrate').hidden = !Narrator.supported;
   if (Narrator.supported) speechSynthesis.getVoices(); // el navegador empieza a cargar las voces
-  Assets.init();
+  Assets.init().then(() => Alive.warm());
 });
 })();
 </script>
