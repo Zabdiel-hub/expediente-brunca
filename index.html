@@ -180,7 +180,6 @@ button { cursor: pointer; }
 .cheer .live { animation: cheer .55s ease-in-out 4; animation-delay: var(--c); }
 @keyframes cheer { 0%, 100% { transform: scale(1.03, .96); } 45% { transform: translateY(-9%) scale(.98, 1.03); } }
 .standee img { width: 100%; height: 100%; display: block; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0 1px rgba(10,8,6,.8)); user-select: none; -webkit-user-drag: none; }
-.standee.framed img { object-fit: cover; object-position: 50% 0; border: 6px solid var(--paper); outline: 4px solid var(--ink); filter: none; }
 
 /* Cine: franjas y rótulo de apertura */
 .bars::before, .bars::after {
@@ -294,24 +293,7 @@ button { cursor: pointer; }
 #calcButtons .btn { padding: 0; min-height: 40px; --fill: var(--plate); --text: var(--ink); font: 700 19px/1 var(--body); }
 #calcButtons .op { --fill: var(--plate-dark); } #calcButtons .eq { --fill: var(--green); --text: #fff; } #calcButtons .cl { --fill: var(--red); --text: #fff; }
 
-/* ============ 8. MODAL DE IMÁGENES ============ */
-dialog { border: 0; padding: 0; color: inherit; background: none; max-width: none; max-height: none; }
-dialog::backdrop { background: rgba(8,14,15,.78); }
-.assets { width: min(860px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow: auto; padding: 22px 24px; background: var(--paper); margin: 0; border: 4px solid var(--ink); }
-.assets header, .assets footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.assets h2 { font: 400 33px/1.1 var(--display); }
-.assets > p { margin: 8px 0 18px; max-width: 66ch; }
-.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 18px; }
-.slot { position: relative; display: block; cursor: pointer; font-weight: 700; font-size: 16px; line-height: 1.25; }
-.slot .thumb { display: block; height: 118px; margin-bottom: 8px; background: #b9c7ba center/cover no-repeat; outline: 4px solid var(--coat); transition: outline-color .2s; }
-.slot .thumb.char { background-size: contain; }
-.slot:hover .thumb, .slot.drag .thumb { outline-color: var(--yellow); }
-.slot:focus-within .thumb { outline-color: var(--red); }
-.slot input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.slot em { display: block; font-style: normal; font-weight: 400; color: #5d4330; }
-#assetMsg { min-height: 1.5em; color: var(--red-dark); font-weight: 700; margin: 0 0 8px; }
-
-/* ============ 9. INSIGNIA ============ */
+/* ============ 8. INSIGNIA ============ */
 #victoryView { background: radial-gradient(90% 80% at 50% 40%, #2c5057, #12262a 75%); overflow: hidden auto; }
 #feathers { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .win { position: relative; min-height: 100%; padding: calc(var(--hud) + 8px) 24px 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--plate); gap: 18px; }
@@ -326,7 +308,7 @@ dialog::backdrop { background: rgba(8,14,15,.78); }
 .win p { max-width: 62ch; font-size: 19px; }
 .win .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
-/* ============ 10. ADAPTACIÓN ============ */
+/* ============ 9. ADAPTACIÓN ============ */
 @media (max-width: 1500px) { #caseTitle { display: none; } }
 .hud .btn[aria-pressed="false"]:is(#btnMusic, #btnToggleMute) { filter: saturate(.4) brightness(.72); }
 @media (max-width: 1100px) { #castLayer { --side: .8; } }
@@ -342,7 +324,6 @@ dialog::backdrop { background: rgba(8,14,15,.78); }
   .page { overflow: visible; flex: none; }
   .page:first-of-type, .page:last-of-type { box-shadow: none; }
   .page:last-of-type { border-top: 4px dashed var(--plate-dark); }
-  .slots { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 620px) {
   body { font-size: 16px; }
@@ -377,7 +358,6 @@ dialog::backdrop { background: rgba(8,14,15,.78); }
     <symbol id="i-nomusic" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM3 3l18 18"/></symbol>
     <symbol id="i-talk" viewBox="0 0 24 24"><path d="M3 4h18v12H11l-5 4v-4H3zM8 10h.01M12 10h.01M16 10h.01"/></symbol>
     <symbol id="i-calc" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8.5 7h7M9 12h.01M15 12h.01M9 16.5h.01M15 16.5h.01"/></symbol>
-    <symbol id="i-img" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM4 17l5-6 4 4 3-3 4 5M15.5 8h.01"/></symbol>
     <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M4 10a6 6 0 1 0 12 0 6 6 0 0 0-12 0zM15 15l6 6M7.5 10h5M10 7.5v5"/></symbol>
   </g>
 </svg>
@@ -392,7 +372,6 @@ dialog::backdrop { background: rgba(8,14,15,.78); }
   <button id="btnMusic" type="button" class="btn" aria-pressed="true" aria-label="Música"><svg><use href="#i-music"/></svg><span class="t">Música</span></button>
   <button id="btnToggleMute" type="button" class="btn" aria-pressed="true" aria-label="Murmullos"><svg><use href="#i-sound"/></svg><span class="t">Murmullos</span></button>
   <button id="btnCalcToggle" type="button" class="btn gold" aria-expanded="false" aria-label="Calculadora"><svg><use href="#i-calc"/></svg><span class="t">Calculadora</span></button>
-  <button id="btnAssetsModal" type="button" class="btn" aria-label="Cargar mis imágenes"><svg><use href="#i-img"/></svg><span class="t">Imágenes</span></button>
 </header>
 
 <main>
@@ -513,16 +492,6 @@ dialog::backdrop { background: rgba(8,14,15,.78); }
   <div id="calcButtons"></div>
 </aside>
 
-<!-- Modal de imágenes -->
-<dialog id="assetsModal" aria-labelledby="assetsTitle">
-  <div class="assets">
-    <header><h2 id="assetsTitle">Cargar mis imágenes</h2><button id="btnCloseAssets" type="button" class="btn red x" aria-label="Cerrar">×</button></header>
-    <p>Toca un recuadro o arrastra una imagen encima. Se guarda en este navegador. Los personajes se integran mejor en PNG con fondo transparente; si la imagen trae fondo, se muestra como retrato enmarcado.</p>
-    <div class="slots" id="slots"></div>
-    <p id="assetMsg" role="status"></p>
-    <footer><button id="btnResetAssets" type="button" class="btn">Restaurar originales</button><button id="btnDoneAssets" type="button" class="btn green">Listo</button></footer>
-  </div>
-</dialog>
 
 <script>
 (() => {
@@ -530,8 +499,8 @@ dialog::backdrop { background: rgba(8,14,15,.78); }
 
 /* =====================================================================
    A. IMÁGENES
-   Orden de búsqueda: 1) la cargada en el modal, 2) la ruta de RUTAS,
-   3) la incrustada al final de este archivo.
+   Orden de búsqueda: 1) la ruta de RUTAS, 2) la incrustada al final
+   de este archivo.
    Para usar un archivo propio, escribe su ruta relativa entre comillas.
    ===================================================================== */
 const RUTAS = {
@@ -542,10 +511,6 @@ const RUTAS = {
   charLapa:    '',
   charGuatusa: '',
   charDanta:   ''
-};
-const NOMBRES = {
-  bgCase1: 'Fondo: Parada Río Claro', bgCase2: 'Fondo: Mirador San Vito', bgPlan: 'Mapa de Río Claro (caso 1)', bgMap: 'Mapa de San Vito (menú y caso 2)',
-  charLapa: 'Personaje: Detective Lapa', charGuatusa: 'Personaje: Detective Guatusa', charDanta: 'Personaje: Detective Danta'
 };
 
 /* =====================================================================
@@ -616,32 +581,11 @@ const tall = () => innerWidth < innerHeight || innerWidth < 760;
 const state = { view: 'map', caseId: null, line: 0, phase: 'talk', near: false, muted: false, mode: 'both', solved: { 1: false, 2: false }, justSolved: false, run: 0 };
 
 /* =====================================================================
-   C. GESTOR DE IMÁGENES (modal > ruta relativa > incrustada)
+   C. CARGA DE IMÁGENES (ruta relativa > incrustada)
    ===================================================================== */
 const Assets = {
-  url: {}, custom: {}, db: null,
+  url: {},
 
-  openDB() {
-    return new Promise(resolve => {
-      try {
-        const rq = indexedDB.open('expediente-brunca', 1);
-        rq.onupgradeneeded = () => rq.result.createObjectStore('img');
-        rq.onsuccess = () => resolve(rq.result);
-        rq.onerror = rq.onblocked = () => resolve(null);
-      } catch { resolve(null); } // navegación privada: funciona sin guardar
-    });
-  },
-  store(mode, fn) {
-    return new Promise(resolve => {
-      if (!this.db) return resolve(null);
-      try {
-        const tx = this.db.transaction('img', mode);
-        const rq = fn(tx.objectStore('img'));
-        tx.oncomplete = () => resolve(rq.result ?? true);
-        tx.onerror = tx.onabort = () => resolve(null);
-      } catch { resolve(null); }
-    });
-  },
   embedded() {
     const tag = $('imagenes-incrustadas');
     if (!tag) return {};
@@ -661,55 +605,20 @@ const Assets = {
     });
   },
   async init() {
-    this.base = this.embedded();
-    this.db = await this.openDB();
-    await Promise.all(Object.keys(RUTAS).map(async key => {
-      const blob = await this.store('readonly', s => s.get(key));
-      if (blob instanceof Blob && await this.use(key, blob)) return;
-      await this.useOriginal(key);
-    }));
+    const base = this.embedded();
+    await Promise.all(Object.keys(RUTAS).map(key => this.use(key, [RUTAS[key], base[key]])));
   },
-  async useOriginal(key) {
-    for (const src of [RUTAS[key], this.base[key]]) {
+  async use(key, sources) {
+    for (const src of sources) {
       if (!src) continue;
-      try { await this.load(src); this.set(key, src, false); return; } catch { /* prueba la siguiente fuente */ }
+      try { await this.load(src); this.set(key, src); return; } catch { /* prueba la siguiente fuente */ }
     }
   },
-  async use(key, blob) {
-    const src = URL.createObjectURL(blob);
-    try {
-      const im = await this.load(src);
-      this.custom[key] = true;
-      this.set(key, src, key.startsWith('char') && !this.hasAlpha(im));
-      return true;
-    } catch { URL.revokeObjectURL(src); return false; }
-  },
-  hasAlpha(im) {
-    const c = document.createElement('canvas'); c.width = c.height = 48;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 48, 48);
-    const d = g.getImageData(0, 0, 48, 48).data;
-    let clear = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 40) clear++;
-    return clear > 48 * 48 * .04;
-  },
-  // Reduce fotos enormes para que la cámara se mueva fluida en tabletas
-  async shrink(file) {
-    const src = URL.createObjectURL(file);
-    try {
-      const im = await this.load(src), k = 1920 / Math.max(im.naturalWidth, im.naturalHeight);
-      if (k >= 1) return file;
-      const c = document.createElement('canvas');
-      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      return await new Promise(r => c.toBlob(b => r(b || file), 'image/webp', .92));
-    } finally { URL.revokeObjectURL(src); }
-  },
-  set(key, src, framed) {
+  set(key, src) {
     this.url[key] = src;
     all(`[data-bg="${key}"]`).forEach(el => { el.style.backgroundImage = `url("${src}")`; });
     all(`[data-photo="${key}"]`).forEach(el => el.setAttribute('href', src));
-    all(`[data-char="${key}"]`).forEach(el => { el.src = src; el.closest('.standee')?.classList.toggle('framed', framed); });
-    const th = document.querySelector(`[data-thumb="${key}"]`);
-    if (th) { th.style.backgroundImage = `url("${src}")`; th.nextElementSibling.nextElementSibling.textContent = this.custom[key] ? 'Imagen tuya' : 'Original del juego'; }
+    all(`[data-char="${key}"]`).forEach(el => { el.src = src; });
     if (CASES[state.caseId] && key === 'bgCase' + state.caseId) paintBackdrop();
   }
 };
@@ -1309,39 +1218,7 @@ const Calc = {
 };
 
 /* =====================================================================
-   K. MODAL DE IMÁGENES
-   ===================================================================== */
-function buildSlots() {
-  $('slots').innerHTML = Object.entries(NOMBRES).map(([k, n]) => `
-    <label class="slot" data-slot="${k}"><span class="thumb ${k.startsWith('char') ? 'char' : ''}" data-thumb="${k}"></span><span>${n}</span><em>Original del juego</em>
-    <input type="file" accept="image/*" aria-label="${n}"></label>`).join('');
-  all('.slot').forEach(slot => {
-    const take = file => file && loadUserImage(slot.dataset.slot, file);
-    const input = slot.querySelector('input');
-    input.addEventListener('change', () => { take(input.files[0]); input.value = ''; });
-    slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drag'); });
-    slot.addEventListener('dragleave', () => slot.classList.remove('drag'));
-    slot.addEventListener('drop', e => { e.preventDefault(); slot.classList.remove('drag'); take(e.dataTransfer.files[0]); });
-  });
-}
-async function loadUserImage(key, file) {
-  const msg = $('assetMsg'); msg.textContent = '';
-  try {
-    const blob = await Assets.shrink(file);
-    if (!await Assets.use(key, blob)) throw new Error('formato');
-    const saved = await Assets.store('readwrite', s => s.put(blob, key));
-    msg.textContent = saved ? `${NOMBRES[key]}: imagen guardada.` : `${NOMBRES[key]}: imagen lista, pero este navegador no permite guardarla para la próxima vez.`;
-  } catch { msg.textContent = `No se pudo abrir "${file.name}". Prueba con una imagen PNG, JPG o WebP.`; }
-}
-async function resetImages() {
-  await Assets.store('readwrite', s => s.clear());
-  Assets.custom = {};
-  await Promise.all(Object.keys(RUTAS).map(k => Assets.useOriginal(k)));
-  $('assetMsg').textContent = 'Se restauraron las imágenes originales.';
-}
-
-/* =====================================================================
-   L. EVENTOS E INICIO
+   K. EVENTOS E INICIO
    ===================================================================== */
 function bind() {
   const on = (id, fn) => $(id).addEventListener('click', fn);
@@ -1378,15 +1255,10 @@ function bind() {
   on('btnCalcToggle', () => Calc.toggle()); on('btnCloseCalc', () => Calc.toggle(false));
   on('btnRestart', () => { state.solved = { 1: false, 2: false }; updateProgress(); toMap(); });
   on('btnReview', toMap);
-  on('btnAssetsModal', () => { $('assetMsg').textContent = ''; $('assetsModal').showModal(); });
-  on('btnCloseAssets', () => $('assetsModal').close()); on('btnDoneAssets', () => $('assetsModal').close());
-  on('btnResetAssets', resetImages);
-  $('assetsModal').addEventListener('click', e => { if (e.target === $('assetsModal')) $('assetsModal').close(); });
 
   // Tocar la escena también avanza el diálogo
   $('caseView').addEventListener('click', e => { if (!e.target.closest('button, input, label, .notebook')) advance(); });
   document.addEventListener('keydown', e => {
-    if ($('assetsModal').open) return;
     if (e.key === 'Escape') {
       if (!$('calcModal').hidden) Calc.toggle(false); else if (state.view === 'case' && state.phase === 'solve') closeBook();
       return;
@@ -1420,7 +1292,7 @@ function loadFonts() { // sin internet se usan las fuentes del sistema, sin erro
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  loadFonts(); buildCast(); buildSlots(); Calc.build(); Calc.drag(); bind(); updateProgress(); show('map');
+  loadFonts(); buildCast(); Calc.build(); Calc.drag(); bind(); updateProgress(); show('map');
   $('btnNarrate').hidden = !Narrator.supported;
   if (Narrator.supported) speechSynthesis.getVoices(); // el navegador empieza a cargar las voces
   Assets.init();
