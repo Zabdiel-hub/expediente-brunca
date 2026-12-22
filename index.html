@@ -2921,7 +2921,7 @@ const Klass = {
     if (!Safe.ok) return this.warn('Este navegador no permite entrar a la sala. Prueba con Chrome, Edge o Safari actualizados.');
     const old = readIn(this.KEY), same = old && old.code === code && old.name.toLowerCase() === name.toLowerCase() && old.section.toLowerCase() === section.toLowerCase();
     $('btnJoin').disabled = true; $('btnJoin').textContent = 'Buscando la sala…'; this.warn('');
-    this.s = same ? old : { id: Safe.id(10), code, name, section, at: Date.now(), rev: 0, ec: await Safe.pair('EC'), cases: { 1: emptyCase(), 2: emptyCase(), 3: emptyCase() }, game: { solved: { 1: false, 2: false, 3: false }, medals: { brunca: false, paz: false }, fish: 0, seen3: false }, sign: '', ended: false };
+    this.s = same ? old : { id: Safe.id(10), code, name, section, at: Date.now(), rev: 1, ec: await Safe.pair('EC'), cases: { 1: emptyCase(), 2: emptyCase(), 3: emptyCase() }, game: { solved: { 1: false, 2: false, 3: false }, medals: { brunca: false, paz: false }, fish: 0, seen3: false }, sign: '', ended: false };
     this.priv = await Safe.priv('EC', this.s.ec.priv); this.room = null; this.key = null; this.last = 0; this.seen = 0;
     const topic = await Safe.topic(code);
     this.topic = topic; this.link?.close(); this.link = Net.open(topic + '/s', m => { this.queue = (this.queue || Promise.resolve()).then(() => this.hear(m)).catch(() => {}); }, up => { this.net(up); if (up) this.hello(); });
@@ -2975,7 +2975,7 @@ const Klass = {
     this.soon(0);
   },
   fill(id) { $('whyText').value = this.on ? this.s.cases[id].why : ''; },
-  typed() { if (this.on) { this.s.cases[state.caseId].why = $('whyText').value.slice(0, 400); this.soon(1500); } },
+  typed() { if (this.on && state.caseId) { this.s.cases[state.caseId].why = $('whyText').value.slice(0, 400); this.soon(1500); } },
   keep() { if (!this.s) return; if (this.on) { const { solved, medals, fish, seen3 } = state; this.s.game = { solved: { ...solved }, medals: { ...medals }, fish, seen3 }; for (const k in solved) this.s.cases[k].done = solved[k]; this.soon(); } keepIn(this.KEY, this.s); },
   soon(ms = 600) { clearTimeout(this.wait); this.wait = setTimeout(() => { this.s.rev++; keepIn(this.KEY, this.s); this.send(); }, ms); },
   async send() {
